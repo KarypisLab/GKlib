@@ -16,6 +16,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
 implied. See the License for the specific language governing
 permissions and limitations under the License.
 
+The full text of the Apache License, Version 2.0 is in
+LICENSES/Apache-2.0.txt.
+
 
 Third-party components
 ----------------------
@@ -27,5 +30,5 @@ license of the combined work is:
     Apache-2.0 AND LGPL-2.1-or-later AND BSD-3-Clause
 
 See LICENSES.md for the per-file inventory and the LICENSES/ directory for the
-full text of each additional license.
+full text of every license named above.
 
