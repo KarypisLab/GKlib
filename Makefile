@@ -8,7 +8,6 @@ assert2  = not-set
 debug    = not-set
 gprof    = not-set
 valgrind = not-set
-pcre     = not-set
 gkregex  = not-set
 gkrand   = not-set
 shared   = not-set
@@ -42,9 +41,6 @@ ifneq ($(valgrind), not-set)
 endif
 ifneq ($(openmp), not-set)
     CONFIG_FLAGS += -DOPENMP=$(openmp)
-endif
-ifneq ($(pcre), not-set)
-    CONFIG_FLAGS += -DPCRE=$(pcre)
 endif
 ifneq ($(gkregex), not-set)
     CONFIG_FLAGS += -DGKREGEX=$(gkregex)

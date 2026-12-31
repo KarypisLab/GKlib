@@ -42,7 +42,6 @@ option(GDB "add gdb support" OFF)
 option(GKRAND "enable GKRAND support" OFF)
 option(GKREGEX "enable GKREGEX support" OFF)
 option(OPENMP "enable OpenMP support" OFF)
-option(PCRE "enable PCRE support" OFF)
 option(VALGRID "enable valgrind support" OFF)
 option(NO_X86 "enable no-x86 support" OFF)
 option(SHARED "enable shared support" OFF)
@@ -137,12 +136,6 @@ endif()
 check_function_exists(getline HAVE_GETLINE)
 
 # regular expressions
-if(PCRE)
-  check_include_file(pcreposix.h HAVE_PCREPOSIX_H)
-  if(NOT HAVE_PCREPOSIX_H)
-    message(WARNING "PCRE was requested, but is not available")
-  endif()
-endif()
 # regcomp() and friends are in libc on glibc, macOS and the BSDs, but on some
 # systems regex.h belongs to a separate library that is not linked by default
 # (e.g. libsystre/libtre on MSYS2, libgnurx on MinGW). The header alone is not
@@ -163,33 +156,31 @@ int main(void) {
   regfree(&re);
   return rc;
 }")
-if(NOT HAVE_PCREPOSIX_H)
-  if(GKREGEX)
-    set(HAVE_REGEX_H FALSE)
-  else()
-    check_include_file(regex.h HAVE_REGEX_H)
-  endif()
-  if(HAVE_REGEX_H)
-    check_c_source_compiles("${GKLIB_REGEX_TEST_SOURCE}" GKLIB_REGEX_IN_LIBC)
-    if(NOT GKLIB_REGEX_IN_LIBC)
-      foreach(lib systre tre gnurx regex)
-        set(CMAKE_REQUIRED_LIBRARIES ${lib})
-        check_c_source_compiles("${GKLIB_REGEX_TEST_SOURCE}"
-          GKLIB_REGEX_IN_LIB${lib})
-        unset(CMAKE_REQUIRED_LIBRARIES)
-        if(GKLIB_REGEX_IN_LIB${lib})
-          set(REGEX_LIBRARY ${lib})
-          break()
-        endif()
-      endforeach()
-      if(NOT REGEX_LIBRARY)
-        set(HAVE_REGEX_H FALSE)
+if(GKREGEX)
+  set(HAVE_REGEX_H FALSE)
+else()
+  check_include_file(regex.h HAVE_REGEX_H)
+endif()
+if(HAVE_REGEX_H)
+  check_c_source_compiles("${GKLIB_REGEX_TEST_SOURCE}" GKLIB_REGEX_IN_LIBC)
+  if(NOT GKLIB_REGEX_IN_LIBC)
+    foreach(lib systre tre gnurx regex)
+      set(CMAKE_REQUIRED_LIBRARIES ${lib})
+      check_c_source_compiles("${GKLIB_REGEX_TEST_SOURCE}"
+        GKLIB_REGEX_IN_LIB${lib})
+      unset(CMAKE_REQUIRED_LIBRARIES)
+      if(GKLIB_REGEX_IN_LIB${lib})
+        set(REGEX_LIBRARY ${lib})
+        break()
       endif()
+    endforeach()
+    if(NOT REGEX_LIBRARY)
+      set(HAVE_REGEX_H FALSE)
     endif()
   endif()
-  if(NOT HAVE_REGEX_H)
-    set(USE_GKREGEX ON)
-  endif()
+endif()
+if(NOT HAVE_REGEX_H)
+  set(USE_GKREGEX ON)
 endif()
 
 # profiling support
@@ -233,8 +224,6 @@ endif()
 
 target_compile_definitions(${PROJECT_NAME}
   PUBLIC $<$<BOOL:${HAVE_EXECINFO_H}>:HAVE_EXECINFO_H>
-         $<$<BOOL:${PCRE}>:USE_PCRE>
-         $<$<AND:$<BOOL:${PCRE}>,$<BOOL:${HAVE_PCREPOSIX_H}>>:HAVE_PCREPOSIX_H>
          $<$<BOOL:${HAVE_REGEX_H}>:HAVE_REGEX_H>
          $<$<BOOL:${USE_GKREGEX}>:USE_GKREGEX>
          $<$<BOOL:${HAVE_GETLINE}>:HAVE_GETLINE>

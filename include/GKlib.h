@@ -43,9 +43,7 @@
 #include <assert.h>
 #include <sys/stat.h>
 
-#if defined(USE_PCRE) && defined(HAVE_PCREPOSIX_H)
-  #include <pcreposix.h>
-#elif defined(HAVE_REGEX_H)
+#if defined(HAVE_REGEX_H)
   #include <regex.h>
 #else
   #include "gkregex.h"

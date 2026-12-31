@@ -20,7 +20,7 @@ make config debug=set assert=set   # Debug build with assertions
 
 Requires CMake 3.10+ and GNU make. The Makefile wraps CMake.
 
-Key config flags: `openmp=set`, `shared=set`, `gdb=set`, `gprof=set`, `valgrind=set`, `pcre=set`, `assert=set`, `assert2=set`.
+Key config flags: `openmp=set`, `shared=set`, `gdb=set`, `gprof=set`, `valgrind=set`, `assert=set`, `assert2=set`.
 
 There is no test suite in this repository.
 
