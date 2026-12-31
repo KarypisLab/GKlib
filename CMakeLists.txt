@@ -19,10 +19,10 @@ include(GNUInstallDirs)
 #-------------------------------------------------------------------------------
 # When the build options below are not set explicitly, derive their defaults
 # from CMAKE_BUILD_TYPE so that a plain `cmake -DCMAKE_BUILD_TYPE=Debug` yields
-# an unoptimized, assertion-enabled build instead of GKlib's forced -O3/NDEBUG.
+# an unoptimized, assertion-enabled build instead of GKlib's default -O3/NDEBUG.
 # Explicitly-set options always win (option() leaves cached values untouched),
-# so the `make config debug=set assert=set` workflow -- which sets DEBUG/ASSERT
-# in the cache -- is unchanged. Like any option() default, this is applied only
+# so the `make config debug=set assert=set` workflow, which sets DEBUG/ASSERT
+# in the cache, is unchanged. Like any option() default, this is applied only
 # on the first configure of a build tree; changing CMAKE_BUILD_TYPE afterwards
 # requires clearing the CMake cache.
 string(TOUPPER "${CMAKE_BUILD_TYPE}" GKLIB_BUILD_TYPE)
@@ -229,14 +229,21 @@ target_compile_definitions(${PROJECT_NAME}
          $<$<BOOL:${HAVE_GETLINE}>:HAVE_GETLINE>
          __thread=${TLS_NAME})
 
-target_compile_options(${PROJECT_NAME}
-  PUBLIC $<$<AND:$<BOOL:${GPROF}>,$<BOOL:${HAVE_GPROF_SUPPORT}>>:-pg>)
+# Profiling, debugging and optimization flags for GKlib's own sources and for
+# the programs in apps/. They are PRIVATE, so a project that links GKlib::GKlib
+# keeps its own flags. GKlib adds -O3 only when CMAKE_BUILD_TYPE is not set:
+# the `make config` workflow sets no build type and still gets an optimized
+# library, and a caller that sets a build type gets the flags of that build
+# type without -O3 appended to them.
+set(GKLIB_C_OPTIONS
+  $<$<AND:$<BOOL:${GPROF}>,$<BOOL:${HAVE_GPROF_SUPPORT}>>:-pg>
+  $<$<AND:$<OR:$<BOOL:${DEBUG}>,$<BOOL:${GDB}>>,$<BOOL:${HAVE_GDB_SUPPORT}>>:-g>)
+if(NOT CMAKE_BUILD_TYPE)
+  list(APPEND GKLIB_C_OPTIONS
+    $<$<NOT:$<OR:$<BOOL:${DEBUG}>,$<BOOL:${GDB}>>>:-O3>)
+endif()
 
-target_compile_options(${PROJECT_NAME}
-  PUBLIC $<$<AND:$<OR:$<BOOL:${DEBUG}>,$<BOOL:${GDB}>>,$<BOOL:${HAVE_GDB_SUPPORT}>>:-g>)
-
-target_compile_options(${PROJECT_NAME}
-  PUBLIC $<$<NOT:$<OR:$<BOOL:${DEBUG}>,$<BOOL:${GDB}>>>:-O3>)
+target_compile_options(${PROJECT_NAME} PRIVATE ${GKLIB_C_OPTIONS})
 
 target_link_libraries(${PROJECT_NAME}
   PUBLIC $<$<BOOL:${OpenMP_C_FOUND}>:OpenMP::OpenMP_C>
