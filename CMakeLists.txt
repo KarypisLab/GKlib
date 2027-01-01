@@ -42,7 +42,6 @@ option(GDB "add gdb support" OFF)
 option(GKRAND "enable GKRAND support" OFF)
 option(GKREGEX "enable GKREGEX support" OFF)
 option(OPENMP "enable OpenMP support" OFF)
-option(VALGRID "enable valgrind support" OFF)
 option(NO_X86 "enable no-x86 support" OFF)
 option(SHARED "enable shared support" OFF)
 

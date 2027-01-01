@@ -7,7 +7,6 @@ assert   = not-set
 assert2  = not-set
 debug    = not-set
 gprof    = not-set
-valgrind = not-set
 gkregex  = not-set
 gkrand   = not-set
 shared   = not-set
@@ -36,9 +35,6 @@ endif
 ifneq ($(gprof), not-set)
     CONFIG_FLAGS += -DGPROF=$(gprof)
 endif
-ifneq ($(valgrind), not-set)
-    CONFIG_FLAGS += -DVALGRIND=$(valgrind)
-endif
 ifneq ($(openmp), not-set)
     CONFIG_FLAGS += -DOPENMP=$(openmp)
 endif
@@ -64,7 +60,7 @@ ifeq ($(systype), Darwin)
     endif
 endif
 ifneq ($(shared), not-set)
-    CONFIG_FLAGS += -DSHARED=1
+    CONFIG_FLAGS += -DSHARED=$(shared)
 endif
 
 define run-config
