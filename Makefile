@@ -71,6 +71,49 @@ define run-config
 cmake "$(CURDIR)" -B"$(BUILDDIR)" $(CONFIG_FLAGS)
 endef
 
+# "make help" prints the options that "make config" accepts. "make config help"
+# prints the same text and configures nothing: when help is one of the goals,
+# every other goal on the command line gets an empty recipe.
+ifneq ($(filter help,$(MAKECMDGOALS)),)
+
+OTHERGOALS = $(filter-out help,$(MAKECMDGOALS))
+ifneq ($(OTHERGOALS),)
+$(OTHERGOALS):
+	@:
+endif
+
+help:
+	@echo "Usage: make config [option=value ...]"
+	@echo ""
+	@echo "Configures the GKlib build under build/<system>-<cpu> and deletes any"
+	@echo "earlier configuration. Run 'make' and 'make install' after it."
+	@echo ""
+	@echo "Build options:"
+	@echo "  cc=[compiler]   The C compiler to use [default: gcc]"
+	@echo "  prefix=[PATH]   The installation prefix [default: ~/local]"
+	@echo "  shared=1        Build a shared library instead of a static one"
+	@echo "                  [default: static library]"
+	@echo "  openmp=1        Build with OpenMP support [default: off]"
+	@echo "  gkregex=1       Use the regular-expression code that comes with GKlib"
+	@echo "                  instead of the regex.h of the system [default: off]"
+	@echo "  gkrand=1        Use the random-number generator that comes with GKlib"
+	@echo "                  instead of the one of the C library [default: off]"
+	@echo ""
+	@echo "Debugging options [default: all off]:"
+	@echo "  gdb=1           Compile with -g and without -O3"
+	@echo "  debug=1         Compile with -g and -DDEBUG, and without -O3"
+	@echo "  assert=1        Enable the assertions"
+	@echo "  assert2=1       Enable the additional, very expensive assertions"
+	@echo "  gprof=1         Compile with -pg for profiling with gprof"
+	@echo ""
+	@echo "Example:"
+	@echo "  make config cc=clang prefix=~/local shared=1"
+	@echo ""
+	@echo "Other commands: make, make install, make uninstall, make clean,"
+	@echo "make distclean."
+
+else
+
 all clean install: $(BUILDDIR)
 	cmake --build $(BUILDDIR) --target $@
 
@@ -89,4 +132,6 @@ distclean:
 remake:
 	find . -name CMakeLists.txt -exec touch {} ';'
 
-.PHONY: config distclean all clean install uninstall remake
+endif
+
+.PHONY: config distclean all clean install uninstall remake help
