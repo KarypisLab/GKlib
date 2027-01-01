@@ -225,6 +225,9 @@ gk_graph_t *gk_graph_Read(char *filename, int format, int hasvals,
             break;
           head = tail;
           
+          if (k >= nedges)
+            gk_errexit(SIGERR, "gk_graph_Read: The input file has more adjacency entries than the %zd declared in its header (row %zd).\n", nedges, i);
+
           if ((graph->adjncy[k] = ival + numbering) < 0)
             gk_errexit(SIGERR, "Error: Invalid column number %d at row %zd.\n", ival, i);
     
@@ -315,6 +318,9 @@ gk_graph_t *gk_graph_Read(char *filename, int format, int hasvals,
         }
         iinds[i] += numbering;
         jinds[i] += numbering;
+
+        if (iinds[i] < 0 || jinds[i] < 0)
+          gk_errexit(SIGERR, "Error: Invalid (negative) index in the input file for nedge: %zd.\n", i);
 
         if (nvtxs < iinds[i])
           nvtxs = iinds[i];

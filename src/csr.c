@@ -513,6 +513,9 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
         iinds[i] += numbering;
         jinds[i] += numbering;
 
+        if (iinds[i] < 0 || jinds[i] < 0)
+          gk_errexit(SIGERR, "Error: Invalid (negative) index in the input file for nnz: %zd.\n", i);
+
         if (nrows < iinds[i])
           nrows = iinds[i];
         if (ncols < jinds[i])
@@ -563,6 +566,12 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
       if (fread(&readvals, sizeof(int32_t), 1, fpin) != 1)
         gk_errexit(SIGERR, "Failed to read the readvals from file %s!\n", filename);
 
+      /* The indices read below are tested against nrows and ncols, but a file
+         with no entries skips that test. A negative nrows then makes rowptr
+         smaller than the one entry that MAKECSR() always stores. */
+      if (mat->nrows < 0 || mat->ncols < 0)
+        gk_errexit(SIGERR, "Error: Invalid matrix size %d x %d in file %s.\n", mat->nrows, mat->ncols, filename);
+
       /* read the data into three arrays */
       iinds = gk_i32malloc(nnz, "iinds");
       jinds = gk_i32malloc(nnz, "jinds");
@@ -578,6 +587,9 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
             gk_errexit(SIGERR, "Failed to read vals[i] from file %s!\n", filename);
         }
         //printf("%d %d\n", iinds[i], jinds[i]);
+        if (iinds[i] < 0 || iinds[i] >= mat->nrows || jinds[i] < 0 || jinds[i] >= mat->ncols)
+          gk_errexit(SIGERR, "Error: Index (%d, %d) at nnz %zd is outside the %d x %d matrix declared in %s.\n",
+                     iinds[i], jinds[i], i, mat->nrows, mat->ncols, filename);
       }
       gk_fclose(fpin);
 
@@ -738,6 +750,9 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
         break;
       head = tail;
       
+      if (k >= nnz)
+        gk_errexit(SIGERR, "gk_csr_Read: The input file has more entries than the %zd declared or counted (row %zd).\n", nnz, i);
+
       if ((rowind[k] = ival + numbering) < 0)
         gk_errexit(SIGERR, "Error: Invalid column number %d at row %zd.\n", ival, i);
 
