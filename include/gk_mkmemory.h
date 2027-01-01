@@ -17,6 +17,14 @@
 /**************************************************************************/\
 TYPE *PRFX ## malloc(size_t n, char *msg)\
 {\
+  /* reject element counts whose size in bytes does not fit in size_t */\
+  if (n > SIZE_MAX/sizeof(TYPE)) {\
+    gk_errexit(SIGMEM, "***Memory allocation failed for %s. "\
+        "Requested %zu elements of %zu bytes, which overflows size_t.", \
+        msg, n, sizeof(TYPE));\
+    return NULL;\
+  }\
+\
   return (TYPE *)gk_malloc(sizeof(TYPE)*n, msg);\
 }\
 \
@@ -26,6 +34,14 @@ TYPE *PRFX ## malloc(size_t n, char *msg)\
 /**************************************************************************/\
 TYPE *PRFX ## realloc(TYPE *ptr, size_t n, char *msg)\
 {\
+  /* reject element counts whose size in bytes does not fit in size_t */\
+  if (n > SIZE_MAX/sizeof(TYPE)) {\
+    gk_errexit(SIGMEM, "***Memory reallocation failed for %s. "\
+        "Requested %zu elements of %zu bytes, which overflows size_t.", \
+        msg, n, sizeof(TYPE));\
+    return NULL;\
+  }\
+\
   return (TYPE *)gk_realloc((void *)ptr, sizeof(TYPE)*n, msg);\
 }\
 \
@@ -37,7 +53,7 @@ TYPE *PRFX ## smalloc(size_t n, TYPE ival, char *msg)\
 {\
   TYPE *ptr;\
 \
-  ptr = (TYPE *)gk_malloc(sizeof(TYPE)*n, msg);\
+  ptr = PRFX ## malloc(n, msg);\
   if (ptr == NULL) \
     return NULL; \
 \
@@ -76,6 +92,15 @@ TYPE **PRFX ## AllocMatrix(size_t ndim1, size_t ndim2, TYPE value, char *errmsg)
   gk_idx_t i, j;\
   TYPE **matrix;\
 \
+  /* reject row counts whose pointer array does not fit in size_t; */\
+  /* the smalloc() call below applies the same test to each row */\
+  if (ndim1 > SIZE_MAX/sizeof(TYPE *)) {\
+    gk_errexit(SIGMEM, "***Memory allocation failed for %s. "\
+        "Requested %zu rows of %zu bytes, which overflows size_t.", \
+        errmsg, ndim1, sizeof(TYPE *));\
+    return NULL;\
+  }\
+\
   matrix = (TYPE **)gk_malloc(ndim1*sizeof(TYPE *), errmsg);\
   if (matrix == NULL) \
     return NULL;\
@@ -85,6 +110,7 @@ TYPE **PRFX ## AllocMatrix(size_t ndim1, size_t ndim2, TYPE value, char *errmsg)
     if (matrix[i] == NULL) { \
       for (j=0; j<i; j++) \
         gk_free((void **)&matrix[j], LTERM); \
+      gk_free((void **)&matrix, LTERM); \
       return NULL; \
     } \
   }\

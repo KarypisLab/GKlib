@@ -67,6 +67,14 @@ void gk_AllocMatrix(void ***r_matrix, size_t elmlen, size_t ndim1, size_t ndim2)
 
   *r_matrix = NULL;
 
+  /* reject dimensions whose size in bytes does not fit in size_t */
+  if (ndim1 > SIZE_MAX/sizeof(void *) || (elmlen > 0 && ndim2 > SIZE_MAX/elmlen)) {
+    gk_errexit(SIGMEM, "***Memory allocation failed for gk_AllocMatrix. "
+        "Requested %zu rows of %zu elements of %zu bytes, which overflows size_t.", 
+        ndim1, ndim2, elmlen);
+    return;
+  }
+
   if ((matrix = (void **)gk_malloc(ndim1*sizeof(void *), "gk_AllocMatrix: matrix")) == NULL)
     return;
 
@@ -74,6 +82,7 @@ void gk_AllocMatrix(void ***r_matrix, size_t elmlen, size_t ndim1, size_t ndim2)
     if ((matrix[i] = (void *)gk_malloc(ndim2*elmlen, "gk_AllocMatrix: matrix[i]")) == NULL) {
       for (j=0; j<i; j++) 
         gk_free((void **)&matrix[j], LTERM);
+      gk_free((void **)&matrix, LTERM);
       return;
     }
   }
