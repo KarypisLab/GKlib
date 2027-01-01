@@ -441,12 +441,33 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
         gk_errexit(SIGERR, "Failed to read the nrows from file %s!\n", filename);
       if (fread(&(mat->ncols), sizeof(int32_t), 1, fpin) != 1)
         gk_errexit(SIGERR, "Failed to read the ncols from file %s!\n", filename);
+
+      /* The sizes, the row pointers, and the column indices all come from the
+         file. The routines that use the matrix index its arrays with them
+         and do not test them, so they are tested here. */
+      if (mat->nrows < 0 || mat->ncols < 0)
+        gk_errexit(SIGERR, "Error: Invalid matrix size %d x %d in file %s.\n", mat->nrows, mat->ncols, filename);
+
       mat->rowptr = gk_zmalloc(mat->nrows+1, "gk_csr_Read: rowptr");
       if (fread(mat->rowptr, sizeof(ssize_t), mat->nrows+1, fpin) != mat->nrows+1)
         gk_errexit(SIGERR, "Failed to read the rowptr from file %s!\n", filename);
+
+      if (mat->rowptr[0] != 0)
+        gk_errexit(SIGERR, "Error: rowptr[0] is %zd instead of 0 in file %s.\n", mat->rowptr[0], filename);
+      for (i=0; i<mat->nrows; i++) {
+        if (mat->rowptr[i] > mat->rowptr[i+1])
+          gk_errexit(SIGERR, "Error: rowptr decreases after row %zd in file %s.\n", i, filename);
+      }
+
       mat->rowind = gk_imalloc(mat->rowptr[mat->nrows], "gk_csr_Read: rowind");
       if (fread(mat->rowind, sizeof(int32_t), mat->rowptr[mat->nrows], fpin) != mat->rowptr[mat->nrows])
         gk_errexit(SIGERR, "Failed to read the rowind from file %s!\n", filename);
+
+      for (k=0; k<mat->rowptr[mat->nrows]; k++) {
+        if (mat->rowind[k] < 0 || mat->rowind[k] >= mat->ncols)
+          gk_errexit(SIGERR, "Error: Column index %d at nnz %zd is outside the %d columns declared in file %s.\n",
+                     mat->rowind[k], k, mat->ncols, filename);
+      }
       if (readvals == 1) {
         mat->rowval = gk_fmalloc(mat->rowptr[mat->nrows], "gk_csr_Read: rowval");
         if (fread(mat->rowval, sizeof(float), mat->rowptr[mat->nrows], fpin) != mat->rowptr[mat->nrows])
@@ -466,12 +487,31 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
         gk_errexit(SIGERR, "Failed to read the nrows from file %s!\n", filename);
       if (fread(&(mat->ncols), sizeof(int32_t), 1, fpin) != 1)
         gk_errexit(SIGERR, "Failed to read the ncols from file %s!\n", filename);
+
+      /* The same tests as in the binary row format, for the column structure. */
+      if (mat->nrows < 0 || mat->ncols < 0)
+        gk_errexit(SIGERR, "Error: Invalid matrix size %d x %d in file %s.\n", mat->nrows, mat->ncols, filename);
+
       mat->colptr = gk_zmalloc(mat->ncols+1, "gk_csr_Read: colptr");
       if (fread(mat->colptr, sizeof(ssize_t), mat->ncols+1, fpin) != mat->ncols+1)
         gk_errexit(SIGERR, "Failed to read the colptr from file %s!\n", filename);
+
+      if (mat->colptr[0] != 0)
+        gk_errexit(SIGERR, "Error: colptr[0] is %zd instead of 0 in file %s.\n", mat->colptr[0], filename);
+      for (i=0; i<mat->ncols; i++) {
+        if (mat->colptr[i] > mat->colptr[i+1])
+          gk_errexit(SIGERR, "Error: colptr decreases after column %zd in file %s.\n", i, filename);
+      }
+
       mat->colind = gk_imalloc(mat->colptr[mat->ncols], "gk_csr_Read: colind");
       if (fread(mat->colind, sizeof(int32_t), mat->colptr[mat->ncols], fpin) != mat->colptr[mat->ncols])
         gk_errexit(SIGERR, "Failed to read the colind from file %s!\n", filename);
+
+      for (k=0; k<mat->colptr[mat->ncols]; k++) {
+        if (mat->colind[k] < 0 || mat->colind[k] >= mat->nrows)
+          gk_errexit(SIGERR, "Error: Row index %d at nnz %zd is outside the %d rows declared in file %s.\n",
+                     mat->colind[k], k, mat->nrows, filename);
+      }
       if (readvals) {
         mat->colval = gk_fmalloc(mat->colptr[mat->ncols], "gk_csr_Read: colval");
         if (fread(mat->colval, sizeof(float), mat->colptr[mat->ncols], fpin) != mat->colptr[mat->ncols])
@@ -755,6 +795,12 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
 
       if ((rowind[k] = ival + numbering) < 0)
         gk_errexit(SIGERR, "Error: Invalid column number %d at row %zd.\n", ival, i);
+      /* A METIS file stores a graph, and the matrix gets ncols = nrows below,
+         so a neighbor above nrows would be a column outside the matrix. The
+         CLUTO and CSR formats need no such test: their number of columns is
+         set below to the largest column read plus one. */
+      if (format == GK_CSR_FMT_METIS && (size_t)rowind[k] >= nrows)
+        gk_errexit(SIGERR, "Error: Neighbor %d at row %zd is above the %zu vertices declared in the header.\n", ival, i, nrows);
 
       ncols = gk_max(rowind[k], ncols);
 

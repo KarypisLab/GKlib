@@ -146,17 +146,25 @@ ssize_t gk_getline(char **lineptr, size_t *n, FILE *stream)
 /*************************************************************************/
 char **gk_readfile(char *fname, size_t *r_nlines)
 {
-  size_t lnlen, nlines=0;
+  size_t lnlen, nlines=0, maxnlines;
   char *line=NULL, **lines=NULL;
   FILE *fpin;
 
   gk_getfilestats(fname, &nlines, NULL, NULL, NULL);
   if (nlines > 0) {
-    lines = (char **)gk_malloc(nlines*sizeof(char *), "gk_readfile: lines");
+    /* gk_getfilestats() counts newline characters, so a file whose last line
+       does not end in one has one more line than it reports. The array has
+       room for that line, and the loop never stores past maxnlines. */
+    maxnlines = nlines+1;
+    lines = (char **)gk_malloc(maxnlines*sizeof(char *), "gk_readfile: lines");
 
     fpin = gk_fopen(fname, "r", "gk_readfile");
     nlines = 0;
     while (gk_getline(&line, &lnlen, fpin) != -1) {
+      if (nlines == maxnlines) {
+        gk_errexit(SIGERR, "gk_readfile: File %s has more than the %zu lines that were counted.\n", fname, maxnlines);
+        break;
+      }
       gk_strtprune(line, "\n\r");
       lines[nlines++] = gk_strdup(line);
     }
@@ -182,19 +190,25 @@ char **gk_readfile(char *fname, size_t *r_nlines)
 /*************************************************************************/
 int32_t *gk_i32readfile(char *fname, size_t *r_nlines)
 {
-  size_t lnlen, nlines=0;
+  size_t lnlen, nlines=0, maxnlines;
   char *line=NULL;
   int32_t *array=NULL;
   FILE *fpin;
 
   gk_getfilestats(fname, &nlines, NULL, NULL, NULL);
   if (nlines > 0) {
-    array = gk_i32malloc(nlines, "gk_i32readfile: array");
+    /* See gk_readfile() for why the array has nlines+1 elements. */
+    maxnlines = nlines+1;
+    array = gk_i32malloc(maxnlines, "gk_i32readfile: array");
 
     fpin = gk_fopen(fname, "r", "gk_readfile");
     nlines = 0;
 
     while (gk_getline(&line, &lnlen, fpin) != -1) {
+      if (nlines == maxnlines) {
+        gk_errexit(SIGERR, "gk_i32readfile: File %s has more than the %zu lines that were counted.\n", fname, maxnlines);
+        break;
+      }
       sscanf(line, "%"SCNd32, &array[nlines++]);
     }
 
@@ -219,19 +233,25 @@ int32_t *gk_i32readfile(char *fname, size_t *r_nlines)
 /*************************************************************************/
 int64_t *gk_i64readfile(char *fname, size_t *r_nlines)
 {
-  size_t lnlen, nlines=0;
+  size_t lnlen, nlines=0, maxnlines;
   char *line=NULL;
   int64_t *array=NULL;
   FILE *fpin;
 
   gk_getfilestats(fname, &nlines, NULL, NULL, NULL);
   if (nlines > 0) {
-    array = gk_i64malloc(nlines, "gk_i64readfile: array");
+    /* See gk_readfile() for why the array has nlines+1 elements. */
+    maxnlines = nlines+1;
+    array = gk_i64malloc(maxnlines, "gk_i64readfile: array");
 
     fpin = gk_fopen(fname, "r", "gk_readfile");
     nlines = 0;
 
     while (gk_getline(&line, &lnlen, fpin) != -1) {
+      if (nlines == maxnlines) {
+        gk_errexit(SIGERR, "gk_i64readfile: File %s has more than the %zu lines that were counted.\n", fname, maxnlines);
+        break;
+      }
       sscanf(line, "%"SCNd64, &array[nlines++]);
     }
 
@@ -256,19 +276,25 @@ int64_t *gk_i64readfile(char *fname, size_t *r_nlines)
 /*************************************************************************/
 ssize_t *gk_zreadfile(char *fname, size_t *r_nlines)
 {
-  size_t lnlen, nlines=0;
+  size_t lnlen, nlines=0, maxnlines;
   char *line=NULL;
   ssize_t *array=NULL;
   FILE *fpin;
 
   gk_getfilestats(fname, &nlines, NULL, NULL, NULL);
   if (nlines > 0) {
-    array = gk_zmalloc(nlines, "gk_zreadfile: array");
+    /* See gk_readfile() for why the array has nlines+1 elements. */
+    maxnlines = nlines+1;
+    array = gk_zmalloc(maxnlines, "gk_zreadfile: array");
 
     fpin = gk_fopen(fname, "r", "gk_readfile");
     nlines = 0;
 
     while (gk_getline(&line, &lnlen, fpin) != -1) {
+      if (nlines == maxnlines) {
+        gk_errexit(SIGERR, "gk_zreadfile: File %s has more than the %zu lines that were counted.\n", fname, maxnlines);
+        break;
+      }
       sscanf(line, "%zd", &array[nlines++]);
     }
 

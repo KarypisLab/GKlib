@@ -230,6 +230,8 @@ gk_graph_t *gk_graph_Read(char *filename, int format, int hasvals,
 
           if ((graph->adjncy[k] = ival + numbering) < 0)
             gk_errexit(SIGERR, "Error: Invalid column number %d at row %zd.\n", ival, i);
+          if ((size_t)graph->adjncy[k] >= nvtxs)
+            gk_errexit(SIGERR, "Error: Neighbor %d at row %zd is above the %zu vertices declared in the header.\n", ival, i, nvtxs);
     
           if (readvals) {
             if (isfewgts) {
