@@ -550,11 +550,19 @@ gk_csr_t *gk_csr_Read(char *filename, int format, int readvals, int numbering)
           if (fscanf(fpin, "%d %d", &iinds[i], &jinds[i]) != 2)
             gk_errexit(SIGERR, "Error: Failed to read (i, j) value for nnz: %zd.\n", i);
         }
+        /* numbering is 0 or -1 here, so -numbering is the smallest valid index.
+           The test comes before the adjustment, so that the adjustment cannot
+           overflow for an index of INT32_MIN. */
+        if (iinds[i] < -numbering || jinds[i] < -numbering)
+          gk_errexit(SIGERR, "Error: Invalid index (below %d) in the input file for nnz: %zd.\n", -numbering, i);
+
         iinds[i] += numbering;
         jinds[i] += numbering;
 
-        if (iinds[i] < 0 || jinds[i] < 0)
-          gk_errexit(SIGERR, "Error: Invalid (negative) index in the input file for nnz: %zd.\n", i);
+        /* The number of rows and columns is the largest index plus one, and it
+           is stored in an int32_t. */
+        if (iinds[i] == INT32_MAX || jinds[i] == INT32_MAX)
+          gk_errexit(SIGERR, "Error: The index in the input file for nnz: %zd is too large for a 32-bit matrix size.\n", i);
 
         if (nrows < iinds[i])
           nrows = iinds[i];

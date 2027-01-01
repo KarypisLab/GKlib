@@ -318,11 +318,19 @@ gk_graph_t *gk_graph_Read(char *filename, int format, int hasvals,
           if (fscanf(fpin, "%"PRId32" %"PRId32, &iinds[i], &jinds[i]) != 2)
             gk_errexit(SIGERR, "Error: Failed to read (i, j) value for nedge: %zd.\n", i);
         }
+        /* numbering is 0 or -1 here, so -numbering is the smallest valid index.
+           The test comes before the adjustment, so that the adjustment cannot
+           overflow for an index of INT32_MIN. */
+        if (iinds[i] < -numbering || jinds[i] < -numbering)
+          gk_errexit(SIGERR, "Error: Invalid index (below %d) in the input file for nedge: %zd.\n", -numbering, i);
+
         iinds[i] += numbering;
         jinds[i] += numbering;
 
-        if (iinds[i] < 0 || jinds[i] < 0)
-          gk_errexit(SIGERR, "Error: Invalid (negative) index in the input file for nedge: %zd.\n", i);
+        /* The number of vertices is the largest index plus one, and it is
+           stored in an int32_t. */
+        if (iinds[i] == INT32_MAX || jinds[i] == INT32_MAX)
+          gk_errexit(SIGERR, "Error: The index in the input file for nedge: %zd is too large for a 32-bit number of vertices.\n", i);
 
         if (nvtxs < iinds[i])
           nvtxs = iinds[i];

@@ -353,24 +353,35 @@ int main(int argc, char *argv[])
 
 
   if (params->srenumber) {
-    int32_t i;
+    int32_t i, base;
     size_t nlines;
-    int32_t *iperm;
+    int32_t *iperm, *seen;
     gk_csr_t *smat;
 
-    iperm = gk_i32readfile(params->srenumber, &nlines);
-    if (nlines != mat->nrows && nlines != mat->ncols)
-      errexit("The nlines=%zud of srenumber file does not match nrows: %d, ncols: %d\n", nlines, mat->nrows, mat->ncols);
+    /* gk_csr_ReorderSymmetric() returns NULL for a matrix that is not square. */
+    if (mat->nrows != mat->ncols)
+      errexit("The srenumber option needs a square matrix; nrows: %d, ncols: %d\n", mat->nrows, mat->ncols);
 
-    if (gk_i32max(nlines, iperm, 1) >= nlines && gk_i32min(nlines, iperm, 1) <= 0) 
-      errexit("The srenumber iperm seems to be wrong.\n");
-    
-    if (gk_i32max(nlines, iperm, 1) == nlines) { /* need to renumber */
-      for (i=0; i<nlines; i++)
-        iperm[i]--;
+    iperm = gk_i32readfile(params->srenumber, &nlines);
+    if (nlines == 0 || nlines != mat->nrows)
+      errexit("The nlines=%zu of srenumber file does not match nrows: %d\n", nlines, mat->nrows);
+
+    /* The file holds a permutation of the rows, numbered from 0 or from 1; it
+       is numbered from 1 when its largest value is nlines. The values become
+       array indices in gk_csr_ReorderSymmetric(), so each one must be in range
+       and must occur once. */
+    base = (gk_i32max(nlines, iperm, 1) == nlines ? 1 : 0);
+    seen = gk_i32smalloc(nlines, 0, "csrcnv: seen");
+    for (i=0; i<nlines; i++) {
+      if (iperm[i] < base || iperm[i]-base >= nlines || seen[iperm[i]-base]++)
+        errexit("The srenumber file is not a permutation of the %zu rows (line %d).\n", nlines, i+1);
+      iperm[i] -= base;
     }
+    gk_free((void **)&seen, LTERM);
 
     smat = gk_csr_ReorderSymmetric(mat, iperm, NULL);
+    if (smat == NULL)
+      errexit("The symmetric renumbering failed.\n");
     gk_csr_Free(&mat);
     mat = smat;
 
